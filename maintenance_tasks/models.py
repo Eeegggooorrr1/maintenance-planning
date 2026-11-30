@@ -76,6 +76,9 @@ class Task(models.Model):
         choices=Status.choices,
         default=Status.PLANNED,
     )
+    photo = models.ImageField(
+        "Фотография", upload_to="task_photos/", blank=True
+    )
     completed_at = models.DateTimeField(
         verbose_name="Дата завершения", null=True, blank=True
     )

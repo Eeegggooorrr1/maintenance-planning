@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}{% if task %}Редактирование задачи{% else %}Новая задача{% endif %} - ТехСервис{% endblock %}
+
+{% block content %}
+    <h1>{% if task %}Редактирование задачи{% else %}Новая задача{% endif %}</h1>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="text-danger">{{ form.non_field_errors }}</div>
+        {% for field in form %}
+            <div class="mb-3">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                <div class="text-danger">{{ field.errors }}</div>
+            </div>
+        {% endfor %}
+        <button class="btn btn-primary">Сохранить</button>
+        <a class="btn btn-outline-secondary" href="{% if task %}{% url 'maintenance_tasks:detail' task.pk %}{% else %}{% url 'maintenance_tasks:list' %}{% endif %}">Назад</a>
+    </form>
+{% endblock %}

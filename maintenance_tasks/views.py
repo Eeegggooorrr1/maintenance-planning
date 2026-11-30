@@ -1,13 +1,13 @@
 from contextlib import suppress
 from datetime import date
 
+from django.contrib.auth.decorators import permission_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods, require_POST
 
-from devices.models import Device
-from homepage.models import User
 from maintenance_tasks.models import Task
 from maintenance_web.queries import (
     due_tasks,
@@ -17,75 +17,45 @@ from maintenance_web.queries import (
     task_totals,
 )
 
-SORT_FIELDS = {
-    "date": "scheduled_date",
-    "-date": "-scheduled_date",
-    "priority": "priority",
-    "device": "device__name",
-}
+from .forms import SORT_OPTIONS, TaskFilterForm, TaskForm
+
 PAGE_SIZE = 5
 
 
-def _filter_id(queryset, field: str, value: str, errors: list[str]):
-    if not value:
-        return queryset
-    if (
-        len(value) <= 19
-        and value.isascii()
-        and value.isdigit()
-        and 0 < int(value) < 2**63
+def filtered_tasks(form):
+    queryset = list_tasks()
+    if not form.is_valid():
+        return queryset.none()
+    data = form.cleaned_data
+    if data["q"]:
+        queryset = queryset.filter(
+            Q(title__icontains=data["q"])
+            | Q(device__name__icontains=data["q"])
+        )
+    for field, value in (
+        ("scheduled_date__lte", data["until"]),
+        ("device_id", data["device"]),
+        ("owner_id", data["owner"]),
+        ("status", data["status"]),
     ):
-        return queryset.filter(**{field: int(value)})
-    errors.append("Укажите корректный ID устройства или владельца.")
-    return queryset
+        if value:
+            queryset = queryset.filter(**{field: value})
+    return queryset.order_by(SORT_OPTIONS[data["sort"] or "date"][0], "pk")
 
 
 def tasks(request: HttpRequest) -> HttpResponse:
-    queryset = list_tasks()
-    errors = []
-    selected = {
-        key: request.GET.get(key, "").strip()
-        for key in ("q", "until", "device", "owner", "status", "sort")
-    }
-    if selected["q"]:
-        queryset = queryset.filter(
-            Q(title__icontains=selected["q"])
-            | Q(device__name__icontains=selected["q"])
-        )
-    if selected["until"]:
-        try:
-            until = date.fromisoformat(selected["until"])
-        except ValueError:
-            errors.append("Укажите корректную дату.")
-        else:
-            queryset = queryset.filter(scheduled_date__lte=until)
-    queryset = _filter_id(queryset, "device_id", selected["device"], errors)
-    queryset = _filter_id(queryset, "owner_id", selected["owner"], errors)
-    if selected["status"]:
-        if selected["status"] in Task.Status.values:
-            queryset = queryset.filter(status=selected["status"])
-        else:
-            errors.append("Неизвестный статус задачи.")
-    sort = selected["sort"] or "date"
-    if sort not in SORT_FIELDS:
-        errors.append("Неизвестный способ сортировки.")
-        sort = "date"
-    selected["sort"] = sort
-    if errors:
-        queryset = queryset.none()
-    queryset = queryset.order_by(SORT_FIELDS[sort], "pk")
-    page = Paginator(queryset, PAGE_SIZE).get_page(request.GET.get("page"))
+    form = TaskFilterForm(request.GET)
+    page = Paginator(filtered_tasks(form), PAGE_SIZE).get_page(
+        request.GET.get("page")
+    )
     return render(
         request,
         "maintenance_tasks/task_list.html",
         {
             "tasks": page.object_list.for_list(),
             "page_obj": page,
-            "filters": selected,
-            "errors": errors,
-            "device_options": Device.objects.all(),
-            "owner_options": User.objects.all(),
-            "status_options": Task.Status.choices,
+            "filter_form": form,
+            "errors": form.errors,
         },
     )
 
@@ -131,3 +101,46 @@ def task_statistics(request: HttpRequest) -> HttpResponse:
             "totals": task_totals(),
         },
     )
+
+
+def _render_task_form(request, task=None):
+    submitted = request.method == "POST"
+    form = TaskForm(
+        request.POST if submitted else None,
+        request.FILES if submitted else None,
+        instance=task,
+    )
+    if submitted and form.is_valid():
+        saved = form.save()
+        return redirect("maintenance_tasks:detail", task_id=saved.pk)
+    return render(
+        request,
+        "maintenance_tasks/task_form.html",
+        {
+            "form": form,
+            "task": task,
+        },
+    )
+
+
+@permission_required("maintenance_tasks.add_task", raise_exception=True)
+@require_http_methods(["GET", "POST"])
+def task_create(request):
+    return _render_task_form(request)
+
+
+@permission_required("maintenance_tasks.change_task", raise_exception=True)
+@require_http_methods(["GET", "POST"])
+def task_update(request, task_id):
+    task = get_object_or_404(Task.objects.active(), pk=task_id)
+    return _render_task_form(request, task)
+
+
+@permission_required("maintenance_tasks.change_task", raise_exception=True)
+@require_POST
+def task_cancel(request, task_id):
+    get_object_or_404(Task, pk=task_id)
+    Task.objects.active().filter(pk=task_id).update(
+        status=Task.Status.CANCELLED
+    )
+    return redirect("maintenance_tasks:detail", task_id=task_id)
