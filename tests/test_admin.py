@@ -178,9 +178,10 @@ class AdminAndQueryTests(TestCase):
                 title=f"Задача {index}",
                 scheduled_date=date.today(),
             )
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             response = self.client.get("/tasks/", {"owner": self.owner.pk})
         self.assertEqual(len(response.context["tasks"]), 5)
+        self.assertEqual(response.context["active_task_count"], 7)
         self.assertContains(response, "Чайник")
         self.assertEqual(
             self.client.get("/tasks/?owner=bad")

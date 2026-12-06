@@ -30,13 +30,14 @@ class Settings:
         data_dir = Path(
             values.get("MAINTENANCE_DATA_DIR", "src/maintenance_planning/data")
         )
+        defaults = cls(data_dir=data_dir)
         return cls(
             data_dir=data_dir,
-            app_name=values.get("MAINTENANCE_APP_NAME", cls.app_name),
+            app_name=values.get("MAINTENANCE_APP_NAME", defaults.app_name),
             default_service_interval_days=int(
                 values.get(
                     "MAINTENANCE_SERVICE_INTERVAL",
-                    cls.default_service_interval_days,
+                    defaults.default_service_interval_days,
                 )
             ),
             debug=values.get("MAINTENANCE_DEBUG", "true").lower() == "true",

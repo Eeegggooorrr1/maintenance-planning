@@ -19,5 +19,6 @@
         >
             Подробнее
         </a>
+        {% include "maintenance_tasks/includes/task_actions.html" with can_edit=task.can_edit can_cancel=task.can_cancel %}
     </div>
 </article>

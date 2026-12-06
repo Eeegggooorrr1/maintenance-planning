@@ -4,8 +4,13 @@ from django.urls import resolve, reverse
 
 import homepage.views as homepage_views
 from devices.views import device_detail, devices
-from homepage.views import index
-from maintenance_tasks.views import task_detail, tasks
+from homepage.views import HomepageView
+from maintenance_tasks.views import (
+    TaskCreateView,
+    TaskDetailView,
+    TaskListView,
+    TaskUpdateView,
+)
 
 
 class RoutingTests(SimpleTestCase):
@@ -19,11 +24,15 @@ class RoutingTests(SimpleTestCase):
         assert reverse("maintenance_tasks:detail", args=[1]) == "/tasks/1/"
 
     def test_routes_resolve_to_expected_views(self) -> None:
-        assert resolve("/").func is index
+        assert resolve("/").func.view_class is HomepageView
         assert resolve("/devices/").func is devices
         assert resolve("/devices/1/").func is device_detail
-        assert resolve("/tasks/").func is tasks
-        assert resolve("/tasks/1/").func is task_detail
+        assert resolve("/tasks/").func.view_class is TaskListView
+        assert resolve("/tasks/1/").func.view_class is TaskDetailView
+
+    def test_form_routes_resolve_to_generic_views(self):
+        assert resolve("/tasks/new/").func.view_class is TaskCreateView
+        assert resolve("/tasks/1/edit/").func.view_class is TaskUpdateView
 
     def test_sql_scenario_routes_resolve(self) -> None:
         assert resolve("/tasks/due/").url_name == "due"
@@ -93,7 +102,7 @@ class PageTests(TestCase):
         detail_response = self.client.get("/tasks/1/")
 
         assert list_response.status_code == 200
-        assert "Всего задач: 2" in list_response.content.decode()
+        assert "Незавершённых задач: 2" in list_response.content.decode()
         assert detail_response.status_code == 200
         assert "Проверить фильтр" in detail_response.content.decode()
         self.assertTemplateUsed(

@@ -30,7 +30,7 @@ class TaskAdmin(admin.ModelAdmin):
         description="Отменить выбранные незавершённые задачи",
     )
     def cancel_tasks(self, request, queryset):
-        count = queryset.active().update(status=Task.Status.CANCELLED)
+        count = queryset.cancel()
         self.message_user(
             request, f"Отменено задач: {count}", messages.SUCCESS
         )

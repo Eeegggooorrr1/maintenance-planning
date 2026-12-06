@@ -12,6 +12,9 @@ class TaskQuerySet(models.QuerySet):
     def cancelled(self):
         return self.filter(status=Task.Status.CANCELLED)
 
+    def cancel(self):
+        return self.active().update(status=Task.Status.CANCELLED)
+
     def completed(self):
         return self.filter(status=Task.Status.COMPLETED)
 

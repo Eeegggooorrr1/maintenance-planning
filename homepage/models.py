@@ -1,7 +1,16 @@
+from django.conf import settings
 from django.db import models
 
 
 class User(models.Model):
+    account = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="maintenance_profile",
+        null=True,
+        blank=True,
+        verbose_name="Учётная запись Django",
+    )
     name = models.CharField(verbose_name="Имя", max_length=150)
     email = models.EmailField(verbose_name="Электронная почта", unique=True)
     role = models.CharField(

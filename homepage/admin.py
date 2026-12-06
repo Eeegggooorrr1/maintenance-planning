@@ -15,6 +15,9 @@ class UserAdmin(admin.ModelAdmin):
     list_per_page = 20
     inlines = (TaskInline,)
 
+    def get_readonly_fields(self, request, obj=None):
+        return () if request.user.is_superuser else ("account",)
+
 
 admin.site.site_header = "ТехСервис — управление обслуживанием"
 admin.site.site_title = "ТехСервис"

@@ -28,7 +28,7 @@ class TaskFilterForm(forms.Form):
     status = forms.ChoiceField(
         label="Статус",
         required=False,
-        choices=[("", "Все"), *Task.Status.choices],
+        choices=[("", "Незавершённые"), *Task.Status.choices],
     )
     sort = forms.ChoiceField(
         label="Сортировка",
@@ -70,12 +70,20 @@ class TaskFilterForm(forms.Form):
         return value
 
 
+def style_form(form):
+    for field in form.fields.values():
+        field.widget.attrs["class"] = (
+            "form-select"
+            if isinstance(field.widget, forms.Select)
+            else "form-control"
+        )
+
+
 class TaskForm(forms.ModelForm):
     class Meta:
         model = Task
         fields = (
             "device",
-            "owner",
             "title",
             "scheduled_date",
             "description",
@@ -89,15 +97,10 @@ class TaskForm(forms.ModelForm):
             "description": forms.Textarea(attrs={"rows": 4}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, owner, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            css = (
-                "form-select"
-                if isinstance(field.widget, forms.Select)
-                else "form-control"
-            )
-            field.widget.attrs["class"] = css
+        self.fields["device"].queryset = Device.objects.filter(owner=owner)
+        style_form(self)
 
     def clean_scheduled_date(self):
         value = self.cleaned_data["scheduled_date"]

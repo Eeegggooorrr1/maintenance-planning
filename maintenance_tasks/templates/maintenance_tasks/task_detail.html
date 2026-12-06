@@ -1,13 +1,5 @@
 {% extends "base.html" %}
 
-{% block title %}
-    {% if task %}
-        {{ task.title }} - ТехСервис
-    {% else %}
-        Задача не найдена - ТехСервис
-    {% endif %}
-{% endblock %}
-
 {% block content %}
     {% if task %}
         <div class="card detail-card">
@@ -36,15 +28,7 @@
                 {% if task.photo %}
                     <img class="img-fluid d-block my-3" src="{{ task.photo.url }}" alt="Фотография задачи">
                 {% endif %}
-                {% if perms.maintenance_tasks.change_task %}
-                    {% if task.status == 'planned' or task.status == 'in_progress' %}
-                        <a class="btn btn-outline-primary" href="{% url 'maintenance_tasks:update' task.pk %}">Редактировать</a>
-                        <form class="d-inline" method="post" action="{% url 'maintenance_tasks:cancel' task.pk %}">
-                            {% csrf_token %}
-                            <button class="btn btn-outline-danger">Отменить задачу</button>
-                        </form>
-                    {% endif %}
-                {% endif %}
+                {% include "maintenance_tasks/includes/task_actions.html" %}
             </div>
         </div>
     {% else %}

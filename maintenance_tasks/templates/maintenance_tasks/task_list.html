@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Задачи обслуживания - ТехСервис{% endblock %}
-
 {% block content %}
     <h1>Задачи обслуживания</h1>
-    <p class="text-secondary">Всего задач: {{ page_obj.paginator.count }}</p>
+    <p class="text-secondary">
+        Незавершённых задач: {{ active_task_count }}
+        {% if active_task_count != page_obj.paginator.count %}
+            · В выборке: {{ page_obj.paginator.count }}
+        {% endif %}
+    </p>
 
-    {% if perms.maintenance_tasks.add_task %}
+    {% if perms.maintenance_tasks.add_task and user.maintenance_profile %}
         <a class="btn btn-outline-primary mb-3" href="{% url 'maintenance_tasks:create' %}">Новая задача</a>
     {% endif %}
     <form method="get" class="row g-2 mb-3">

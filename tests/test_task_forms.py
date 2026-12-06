@@ -19,14 +19,17 @@ class TaskFormTests(TestCase):
         self.device = Device.objects.create(
             owner=owner, name="Чайник", category="Кухня"
         )
-        self.client.force_login(
-            get_user_model().objects.create_superuser(
-                "operator", password="test"
-            )
+        account = get_user_model().objects.create_superuser(
+            "operator", password="test"
         )
+        owner.account = account
+        owner.save(update_fields=["account"])
+        self.client.force_login(account)
         self.data = {
             "device": self.device.pk,
-            "owner": owner.pk,
+            "owner": User.objects.create(
+                name="Другой владелец", email="other@example.com"
+            ).pk,
             "priority": 2,
             "scheduled_date": timezone.localdate() + timedelta(days=1),
             "title": "Проверить чайник",
@@ -37,6 +40,7 @@ class TaskFormTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 200)
         response = self.client.post(url, self.data)
         task = Task.objects.get()
+        self.assertEqual(task.owner_id, self.device.owner_id)
         detail = f"/tasks/{task.pk}/"
         self.assertRedirects(response, detail)
         self.assertContains(
