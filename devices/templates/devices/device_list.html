@@ -12,6 +12,9 @@
         </div>
     </div>
 
+    {% if user.maintenance_profile %}
+        <a class="btn btn-outline-primary mb-3" href="{% url 'devices:create' %}">Добавить устройство</a>
+    {% endif %}
     <form method="get" class="mb-3">
         <label for="available_on">Без незавершённых задач на дату</label>
         <input id="available_on" type="date" name="available_on" value="{{ available_on }}">

@@ -1,4 +1,4 @@
-<nav class="navbar navbar-expand bg-dark" data-bs-theme="dark">
+<nav class="navbar navbar-expand flex-wrap bg-dark" data-bs-theme="dark">
     <div class="container">
         <div class="navbar-nav">
             <a class="nav-link" href="{% url 'homepage:index' %}">
@@ -19,6 +19,21 @@
             <a class="nav-link" href="{% url 'maintenance_tasks:statistics' %}">
                 Статистика
             </a>
+        </div>
+        <div class="navbar-nav flex-wrap">
+            {% if user.is_authenticated %}
+                {% if is_task_manager %}<span class="navbar-text me-2">Менеджер задач</span>{% endif %}
+                <a class="nav-link" href="{% url 'accounts:profile' %}">
+                    Мой профиль · {{ user.get_full_name|default:user.username }}
+                </a>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button class="btn btn-link nav-link" type="submit">Выйти</button>
+                </form>
+            {% else %}
+                <a class="nav-link" href="{% url 'accounts:login' %}">Войти</a>
+                <a class="nav-link" href="{% url 'accounts:register' %}">Регистрация</a>
+            {% endif %}
         </div>
     </div>
 </nav>

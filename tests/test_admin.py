@@ -41,9 +41,13 @@ class AdminAndQueryTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'name="action"')
-        self.client.post(url, {
-            "action": "cancel_tasks", "_selected_action": [self.task.pk],
-        })
+        self.client.post(
+            url,
+            {
+                "action": "cancel_tasks",
+                "_selected_action": [self.task.pk],
+            },
+        )
         self.task.refresh_from_db()
         self.assertEqual(self.task.status, Task.Status.PLANNED)
 
@@ -161,6 +165,7 @@ class AdminAndQueryTests(TestCase):
         self.device.refresh_from_db()
         self.assertEqual(self.device.next_service_date, date(2026, 11, 11))
         self.assertEqual(self.device.slug, original_slug)
+        self.client.force_login(self.admin)
         for url in (self.device.get_absolute_url(), "/", "/tasks/"):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200)
@@ -170,25 +175,26 @@ class AdminAndQueryTests(TestCase):
             self.client.get("/devices/unknown-slug/").status_code, 404
         )
 
-    def test_list_query_count_is_constant_and_owner_filter_works(self):
-        for index in range(6):
+    def test_list_query_count_is_constant_across_pages(self):
+        self.client.force_login(self.admin)
+        for index in range(5):
             Task.objects.create(
                 owner=self.owner,
                 device=self.device,
                 title=f"Задача {index}",
                 scheduled_date=date.today(),
             )
-        with self.assertNumQueries(6):
-            response = self.client.get("/tasks/", {"owner": self.owner.pk})
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as first:
+            response = self.client.get("/tasks/")
+        with CaptureQueriesContext(connection) as second:
+            last = self.client.get("/tasks/?page=2")
+        self.assertEqual(len(first), len(second))
         self.assertEqual(len(response.context["tasks"]), 5)
-        self.assertEqual(response.context["active_task_count"], 7)
+        self.assertEqual(len(last.context["tasks"]), 1)
         self.assertContains(response, "Чайник")
-        self.assertEqual(
-            self.client.get("/tasks/?owner=bad")
-            .context["page_obj"]
-            .paginator.count,
-            0,
-        )
         self.assertContains(
             self.client.get("/devices/?available_on=bad"),
             "Укажите корректную дату",

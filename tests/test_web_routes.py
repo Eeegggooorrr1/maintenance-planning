@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import resolve, reverse
@@ -46,7 +47,11 @@ class PageTests(TestCase):
         from homepage.models import User
         from maintenance_tasks.models import Task
 
-        owner = User.objects.create(name="Иван", email="ivan@example.com")
+        account = get_user_model().objects.create_user("ivan")
+        owner = User.objects.create(
+            name="Иван", email="ivan@example.com", account=account
+        )
+        self.client.force_login(account)
         for pk, name in [
             (1, "Стиральная машина"),
             (2, "Холодильник"),
@@ -80,6 +85,19 @@ class PageTests(TestCase):
             assert b"bootstrap" in response.content.lower()
             self.assertTemplateUsed(response, template_name)
             self.assertTemplateUsed(response, "base.html")
+
+    def test_cbv_provides_page_titles(self):
+        self.assertContains(
+            self.client.get("/"), "<title>Главная - ТехСервис</title>"
+        )
+        self.assertContains(
+            self.client.get("/tasks/"),
+            "<title>Задачи обслуживания - ТехСервис</title>",
+        )
+        self.assertContains(
+            self.client.get("/tasks/1/"),
+            "<title>Проверить фильтр - ТехСервис</title>",
+        )
 
     def test_views_no_longer_use_page_helper(self) -> None:
         assert not hasattr(homepage_views, "page")

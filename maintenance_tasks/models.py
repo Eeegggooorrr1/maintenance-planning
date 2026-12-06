@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -29,6 +30,7 @@ class TaskQuerySet(models.QuerySet):
             device_name=models.F("device__name"),
             device_slug=models.F("device__slug"),
             owner_name=models.F("owner__name"),
+            owner_account_id=models.F("owner__account_id"),
         ).values(
             "id",
             "title",
@@ -36,6 +38,7 @@ class TaskQuerySet(models.QuerySet):
             "device_name",
             "device_slug",
             "owner_name",
+            "owner_account_id",
             "scheduled_date",
             "status",
             "priority",
@@ -56,6 +59,15 @@ class Task(models.Model):
         verbose_name="Владелец",
         on_delete=models.PROTECT,
         related_name="tasks",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="created_tasks",
+        blank=True,
+        null=True,
+        editable=False,
+        verbose_name="Кем создана",
     )
     device = models.ForeignKey(
         "devices.Device",
@@ -87,6 +99,9 @@ class Task(models.Model):
     )
 
     class Meta:
+        permissions = [
+            ("cancel_task", "Может отменять задачи других владельцев")
+        ]
         verbose_name = "Задача"
         verbose_name_plural = "Задачи обслуживания"
         ordering = ["scheduled_date", "pk"]

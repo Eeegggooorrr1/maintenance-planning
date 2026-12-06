@@ -2,6 +2,9 @@
 
 {% block content %}
     <h1>{% if task %}Редактирование задачи{% else %}Новая задача{% endif %}</h1>
+    {% if not task %}
+        <p>Если нужного устройства ещё нет, <a href="{% url 'devices:create' %}">добавьте его</a>.</p>
+    {% endif %}
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <div class="text-danger">{{ form.non_field_errors }}</div>

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+    <h1>{{ page_title }}</h1>
+    <p>{{ message }}</p>
+    {% if show_login %}<a href="{% url 'accounts:login' %}">Войти</a>{% endif %}
+{% endblock %}

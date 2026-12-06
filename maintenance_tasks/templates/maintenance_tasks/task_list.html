@@ -9,7 +9,7 @@
         {% endif %}
     </p>
 
-    {% if perms.maintenance_tasks.add_task and user.maintenance_profile %}
+    {% if user.maintenance_profile %}
         <a class="btn btn-outline-primary mb-3" href="{% url 'maintenance_tasks:create' %}">Новая задача</a>
     {% endif %}
     <form method="get" class="row g-2 mb-3">

@@ -22,7 +22,7 @@ class Device(models.Model):
         related_name="devices",
     )
     name = models.CharField(verbose_name="Название", max_length=200)
-    category = models.CharField(verbose_name="Категория", max_length=100)
+    category = models.CharField(verbose_name="Категория", max_length=110)
     brand = models.CharField(verbose_name="Бренд", max_length=100, blank=True)
     model = models.CharField(verbose_name="Модель", max_length=100, blank=True)
     serial_number = models.CharField(

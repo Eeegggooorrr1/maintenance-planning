@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+    <h1>{{ page_title }}</h1>
+    {% block before_form %}{% endblock %}
+    {% block account_form %}{% include "accounts/form_fields.html" %}{% endblock %}
+    {% block after_form %}{% endblock %}
+{% endblock %}

@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from db.import_json import import_data
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -17,7 +18,11 @@ from maintenance_web.queries import list_tasks, statistics
 
 class ORMTests(TestCase):
     def setUp(self):
-        self.owner = User.objects.create(name="Иван", email="test@example.com")
+        account = get_user_model().objects.create_user("ivan")
+        self.owner = User.objects.create(
+            name="Иван", email="test@example.com", account=account
+        )
+        self.client.force_login(account)
         self.device = Device.objects.create(
             owner=self.owner, name="Чайник", category="Техника"
         )

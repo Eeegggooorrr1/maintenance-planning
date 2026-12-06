@@ -2,7 +2,6 @@ from django import forms
 from django.utils import timezone
 
 from devices.models import Device
-from homepage.models import User
 
 from .models import Task
 
@@ -24,7 +23,6 @@ class TaskFilterForm(forms.Form):
         error_messages={"invalid": "Укажите корректную дату."},
     )
     device = forms.IntegerField(label="Устройство", required=False)
-    owner = forms.IntegerField(label="Владелец", required=False)
     status = forms.ChoiceField(
         label="Статус",
         required=False,
@@ -37,34 +35,15 @@ class TaskFilterForm(forms.Form):
         choices=[(key, label) for key, (_, label) in SORT_OPTIONS.items()],
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, devices, **kwargs):
         super().__init__(*args, **kwargs)
-        for name, model in (("device", Device), ("owner", User)):
-            choices = forms.ModelChoiceField(
-                queryset=model.objects.all(),
-                empty_label="Все",
-            )
-            field = self.fields[name]
-            field.min_value = 1
-            field.max_value = 2**63 - 1
-            field.widget = choices.widget
-            field.widget.choices = choices.choices
-        for field in self.fields.values():
-            css = (
-                "form-select"
-                if isinstance(field.widget, forms.Select)
-                else "form-control"
-            )
-            field.widget.attrs["class"] = css
+        choices = forms.ModelChoiceField(queryset=devices, empty_label="Все")
+        self.fields["device"].widget = choices.widget
+        self.fields["device"].widget.choices = choices.choices
+        style_form(self)
 
     def clean_device(self):
-        return self._clean_id("device")
-
-    def clean_owner(self):
-        return self._clean_id("owner")
-
-    def _clean_id(self, name):
-        value = self.cleaned_data[name]
+        value = self.cleaned_data["device"]
         if value is not None and not 0 < value < 2**63:
             raise forms.ValidationError("Укажите корректный идентификатор.")
         return value
@@ -99,6 +78,7 @@ class TaskForm(forms.ModelForm):
 
     def __init__(self, *args, owner, **kwargs):
         super().__init__(*args, **kwargs)
+        self.instance.owner = owner
         self.fields["device"].queryset = Device.objects.filter(owner=owner)
         style_form(self)
 
